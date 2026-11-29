@@ -208,7 +208,7 @@ export const Header: React.FC = () => {
 
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn header-desktop-action"
               onClick={() => setQrOpen(true)}
               aria-label={t.qr.buttonLabel}
               title={t.qr.buttonLabel}
@@ -218,7 +218,7 @@ export const Header: React.FC = () => {
 
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn header-desktop-action"
               onClick={toggleTheme}
               aria-label={theme === 'light' ? t.nav.themeDark : t.nav.themeLight}
               title={theme === 'light' ? t.nav.themeDark : t.nav.themeLight}
@@ -228,7 +228,7 @@ export const Header: React.FC = () => {
 
             <Link
               to="/wishlist"
-              className="icon-btn"
+              className="icon-btn header-desktop-action"
               aria-label={t.nav.wishlist}
               title={t.nav.wishlist}
             >
@@ -350,6 +350,31 @@ export const Header: React.FC = () => {
                 {t.nav.cart} ({cartCount})
               </NavLink>
             </nav>
+
+            <div className="mobile-drawer-tools">
+              <button
+                type="button"
+                className="mobile-drawer-tool-btn"
+                onClick={toggleTheme}
+              >
+                {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+                <span>
+                  {theme === 'light' ? t.nav.themeDark : t.nav.themeLight}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="mobile-drawer-tool-btn"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setQrOpen(true);
+                }}
+              >
+                <QrCode size={16} />
+                <span>{t.qr.buttonLabel}</span>
+              </button>
+            </div>
           </div>
         )}
       </header>
