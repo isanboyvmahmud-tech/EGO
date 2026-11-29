@@ -1,4 +1,4 @@
-import { CategoryItem, CustomerReview, PerfumeProduct } from '../types';
+import type { CategoryItem, CustomerReview, PerfumeProduct } from '../types/index.ts';
 
 export const FREE_DELIVERY_THRESHOLD = 1500000;
 
