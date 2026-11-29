@@ -231,6 +231,18 @@ export interface TranslationTree {
     copyright: string;
     authenticityBadge: string;
   };
+  qr: {
+    buttonLabel: string;
+    title: string;
+    subtitle: string;
+    urlLabel: string;
+    copyBtn: string;
+    copiedToast: string;
+    wifiHint: string;
+    footerBadge: string;
+    currentPage: string;
+    homePage: string;
+  };
 }
 
 export const translations: Record<Language, TranslationTree> = {
@@ -520,6 +532,20 @@ export const translations: Record<Language, TranslationTree> = {
       copyright: '© 2026 NAFIS PARFUM. Barcha huquqlar himoyalangan.',
       authenticityBadge: '100% Original Parfyumeriya Kafolati',
     },
+    qr: {
+      buttonLabel: 'Telefonda ochish (QR)',
+      title: 'Telefonda kirish uchun QR-kod',
+      subtitle:
+        'Telefon kamerasi bilan QR-kodni skanerlang — sayt darhol telefoningizda ochiladi.',
+      urlLabel: 'Telefon uchun havola',
+      copyBtn: 'Nusxa olish',
+      copiedToast: 'Havola nusxalandi',
+      wifiHint:
+        'Mahalliy tarmoqda ochish uchun telefon va kompyuter bitta Wi-Fi ga ulangan bo‘lishi kerak.',
+      footerBadge: 'Telefonda ochish (QR)',
+      currentPage: 'Joriy sahifa',
+      homePage: 'Bosh sahifa',
+    },
   },
   ru: {
     brand: {
@@ -804,6 +830,20 @@ export const translations: Record<Language, TranslationTree> = {
       workingHours: 'Ежедневно: 10:00 – 22:00',
       copyright: '© 2026 NAFIS PARFUM. Все права защищены.',
       authenticityBadge: 'Гарантия 100% оригинальной парфюмерии',
+    },
+    qr: {
+      buttonLabel: 'Открыть на телефоне (QR)',
+      title: 'QR-код для входа с телефона',
+      subtitle:
+        'Наведите камеру смартфона на QR-код, чтобы сразу открыть сайт на телефоне.',
+      urlLabel: 'Ссылка для телефона',
+      copyBtn: 'Копировать',
+      copiedToast: 'Ссылка скопирована',
+      wifiHint:
+        'Для локального доступа телефон и компьютер должны быть подключены к одному Wi-Fi.',
+      footerBadge: 'Открыть с телефона (QR)',
+      currentPage: 'Текущая страница',
+      homePage: 'Главная',
     },
   },
 };

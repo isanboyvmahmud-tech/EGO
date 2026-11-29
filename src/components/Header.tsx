@@ -4,6 +4,7 @@ import {
   Heart,
   Menu,
   Moon,
+  QrCode,
   Search,
   ShoppingBag,
   Sun,
@@ -22,6 +23,7 @@ export const Header: React.FC = () => {
     t,
     cartCount,
     wishlist,
+    setQrOpen,
   } = useStore();
 
   const [query, setQuery] = useState('');
@@ -203,6 +205,16 @@ export const Header: React.FC = () => {
                 RU
               </button>
             </div>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setQrOpen(true)}
+              aria-label={t.qr.buttonLabel}
+              title={t.qr.buttonLabel}
+            >
+              <QrCode size={18} />
+            </button>
 
             <button
               type="button"

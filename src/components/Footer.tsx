@@ -1,11 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Clock, MapPin, Phone, QrCode, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { CATEGORIES } from '../data/perfumes';
+import { getMobileAccessUrl, useQrCodeDataUrl } from '../utils/qr';
 
 export const Footer: React.FC = () => {
-  const { lang, t } = useStore();
+  const { lang, t, setQrOpen } = useStore();
+  const qrUrl = getMobileAccessUrl('/');
+  const qrDataUrl = useQrCodeDataUrl(qrUrl, 160);
 
   return (
     <footer className="site-footer">
@@ -79,6 +82,30 @@ export const Footer: React.FC = () => {
                 <Clock size={16} />
                 <span>{t.footer.workingHours}</span>
               </div>
+
+              <button
+                type="button"
+                className="footer-qr-card"
+                onClick={() => setQrOpen(true)}
+                aria-label={t.qr.buttonLabel}
+              >
+                {qrDataUrl && (
+                  <img
+                    src={qrDataUrl}
+                    alt={t.qr.title}
+                    width={72}
+                    height={72}
+                    className="footer-qr-thumb"
+                  />
+                )}
+                <div className="footer-qr-text">
+                  <span className="footer-qr-title">
+                    <QrCode size={14} />
+                    <span>{t.qr.footerBadge}</span>
+                  </span>
+                  <span className="footer-qr-url">{qrUrl}</span>
+                </div>
+              </button>
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { QrCodeModal } from './components/QrCodeModal';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -40,6 +41,7 @@ const AppShell: React.FC = () => {
         </Routes>
       </main>
       <Footer />
+      <QrCodeModal />
 
       {toast && (
         <div className="toast-banner" role="status" aria-live="polite">

@@ -27,6 +27,8 @@ interface StoreContextValue {
   isWishlisted: (productId: string) => boolean;
   toast: ToastState | null;
   showToast: (message: string) => void;
+  isQrOpen: boolean;
+  setQrOpen: (open: boolean) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -69,6 +71,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [isQrOpen, setQrOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -190,6 +193,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isWishlisted,
         toast,
         showToast,
+        isQrOpen,
+        setQrOpen,
       }}
     >
       {children}
