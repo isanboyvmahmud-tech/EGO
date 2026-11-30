@@ -1,4 +1,4 @@
-import { Language, LocalizedText, VolumeMl } from '../types';
+import type { Language, LocalizedText, VolumeMl } from '../types/index.ts';
 
 export function formatPrice(amount: number, lang: Language): string {
   const formatted = Math.round(amount)

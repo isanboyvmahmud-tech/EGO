@@ -1,5 +1,5 @@
-import { Language, OrderRecord } from '../types';
-import { formatPrice } from './format';
+import type { Language, OrderRecord } from '../types/index.ts';
+import { formatPrice } from './format.ts';
 
 export interface TelegramSendResult {
   ok: boolean;
@@ -9,6 +9,67 @@ export interface TelegramSendResult {
 interface TelegramResponsePayload {
   ok?: boolean;
   description?: string;
+}
+
+const VALID_DELIVERY_METHODS = new Set<OrderRecord['deliveryMethod']>([
+  'courier',
+  'regional',
+  'pickup',
+]);
+
+const VALID_PAYMENT_METHODS = new Set<OrderRecord['paymentMethod']>([
+  'cash',
+  'payme',
+  'click',
+  'card',
+]);
+
+/** Validates incoming order payloads before formatting or forwarding to Telegram. */
+export function isValidOrderRecord(value: unknown): value is OrderRecord {
+  if (!value || typeof value !== 'object') return false;
+  const order = value as Partial<OrderRecord>;
+
+  if (
+    typeof order.orderNumber !== 'string' ||
+    !order.orderNumber.trim() ||
+    typeof order.customerName !== 'string' ||
+    !order.customerName.trim() ||
+    typeof order.phone !== 'string' ||
+    !order.phone.trim() ||
+    typeof order.address !== 'string' ||
+    !order.deliveryMethod ||
+    !VALID_DELIVERY_METHODS.has(order.deliveryMethod) ||
+    !order.paymentMethod ||
+    !VALID_PAYMENT_METHODS.has(order.paymentMethod) ||
+    !Array.isArray(order.items) ||
+    order.items.length === 0 ||
+    typeof order.giftWrap !== 'boolean' ||
+    typeof order.createdAt !== 'string' ||
+    typeof order.subtotal !== 'number' ||
+    !Number.isFinite(order.subtotal) ||
+    typeof order.discount !== 'number' ||
+    !Number.isFinite(order.discount) ||
+    typeof order.deliveryFee !== 'number' ||
+    !Number.isFinite(order.deliveryFee) ||
+    typeof order.total !== 'number' ||
+    !Number.isFinite(order.total)
+  ) {
+    return false;
+  }
+
+  return order.items.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof item.name === 'string' &&
+      item.name.trim().length > 0 &&
+      (item.volume === 30 || item.volume === 50 || item.volume === 100) &&
+      typeof item.quantity === 'number' &&
+      Number.isFinite(item.quantity) &&
+      item.quantity > 0 &&
+      typeof item.unitPrice === 'number' &&
+      Number.isFinite(item.unitPrice)
+  );
 }
 
 function escapeHtml(text: string): string {
@@ -79,33 +140,43 @@ export function formatOrderTelegramMessage(
   return lines.join('\n');
 }
 
-/** Sends a preformatted HTML message via the Telegram Bot sendMessage endpoint. */
+/** Sends a preformatted HTML message via the Telegram Bot sendMessage endpoint with retries. */
 export async function postTelegramBotMessage(params: {
   token: string;
   chatId: string;
   text: string;
   lang?: Language;
+  requester?: (url: string, init: RequestInit) => Promise<Response>;
 }): Promise<TelegramSendResult> {
-  const { token, chatId, text, lang = 'uz' } = params;
+  const { token, chatId, text, lang = 'uz', requester = fetch } = params;
+  const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
+  const requestBody = JSON.stringify({
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+  });
 
-  try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${token}/sendMessage`,
-      {
+  let lastError = 'Network error';
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+
+    try {
+      const response = await requester(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text,
-          parse_mode: 'HTML',
-          disable_web_page_preview: true,
-        }),
+        body: requestBody,
+        signal: controller.signal,
+      });
+
+      const payload = (await response.json().catch(() => null)) as TelegramResponsePayload | null;
+
+      if (response.ok && payload?.ok) {
+        return { ok: true };
       }
-    );
 
-    const payload = (await response.json().catch(() => null)) as TelegramResponsePayload | null;
-
-    if (!response.ok || !payload?.ok) {
       const desc = payload?.description ?? `HTTP ${response.status}`;
       const friendlyError = desc.toLowerCase().includes('chat not found')
         ? lang === 'uz'
@@ -113,14 +184,27 @@ export async function postTelegramBotMessage(params: {
           : 'Нажмите /start в боте @Parhyum_dokoni_bot или проверьте Chat ID'
         : desc;
 
-      return { ok: false, error: friendlyError };
+      // Do not retry deterministic 4xx client errors from Telegram API.
+      if (response.status >= 400 && response.status < 500) {
+        return { ok: false, error: friendlyError };
+      }
+
+      lastError = friendlyError;
+    } catch (err) {
+      lastError =
+        err instanceof Error
+          ? err.name === 'AbortError'
+            ? 'Telegram API javob bermadi (timeout)'
+            : err.message
+          : 'Network error';
+    } finally {
+      clearTimeout(timer);
     }
 
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Network error',
-    };
+    if (attempt < 3) {
+      await new Promise((resolve) => setTimeout(resolve, attempt * 400));
+    }
   }
+
+  return { ok: false, error: lastError };
 }
