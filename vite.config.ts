@@ -197,6 +197,10 @@ function telegramDevMiddlewarePlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), telegramDevMiddlewarePlugin()],
+  server: {
+    host: true,
+    port: 5173,
+  },
   define: {
     'import.meta.env.VITE_LAN_IP': JSON.stringify(getLanIp()),
   },
