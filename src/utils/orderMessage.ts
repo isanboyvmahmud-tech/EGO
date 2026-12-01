@@ -208,3 +208,39 @@ export async function postTelegramBotMessage(params: {
 
   return { ok: false, error: lastError };
 }
+
+/** Shared server-side handler logic for Vercel, Netlify, and Vite order endpoints. */
+export async function processOrderRequest(params: {
+  body: unknown;
+  token: string | undefined;
+  chatId: string | undefined;
+  missingEnvMessage: string;
+  requester?: (url: string, init: RequestInit) => Promise<Response>;
+}): Promise<{ status: number; body: TelegramSendResult }> {
+  const payload =
+    params.body && typeof params.body === 'object'
+      ? (params.body as { order?: unknown; lang?: Language })
+      : null;
+
+  if (!isValidOrderRecord(payload?.order)) {
+    return { status: 400, body: { ok: false, error: 'Invalid order payload' } };
+  }
+
+  const token = params.token?.trim();
+  const chatId = params.chatId?.trim();
+  if (!token || !chatId) {
+    return { status: 500, body: { ok: false, error: params.missingEnvMessage } };
+  }
+
+  const lang: Language = payload.lang === 'ru' ? 'ru' : 'uz';
+  const text = formatOrderTelegramMessage(payload.order, lang);
+  const result = await postTelegramBotMessage({
+    token,
+    chatId,
+    text,
+    lang,
+    requester: params.requester,
+  });
+
+  return { status: result.ok ? 200 : 502, body: result };
+}

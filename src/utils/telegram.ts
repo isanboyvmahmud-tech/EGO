@@ -8,8 +8,8 @@ import {
 export { formatOrderTelegramMessage, type TelegramSendResult };
 
 /**
- * Sends an order summary via the same-origin serverless/dev endpoint first so browser
- * requests are not blocked by CORS/adblockers, falling back to local env only if absent.
+ * Sends an order summary via /api/send-order (Vercel, Netlify, and local Vite dev),
+ * falling back to local Vite env vars only on static hosts without a backend endpoint.
  */
 export async function sendOrderToTelegram(
   order: OrderRecord,
@@ -22,7 +22,7 @@ export async function sendOrderToTelegram(
 
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
-      const response = await fetch('/.netlify/functions/send-order', {
+      const response = await fetch('/api/send-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order, lang }),
@@ -55,13 +55,23 @@ export async function sendOrderToTelegram(
     }
   }
 
-  if (endpointMissing && localToken && localChatId) {
-    return postTelegramBotMessage({
-      token: localToken,
-      chatId: localChatId,
-      text: formatOrderTelegramMessage(order, lang),
-      lang,
-    });
+  if (endpointMissing) {
+    if (localToken && localChatId) {
+      return postTelegramBotMessage({
+        token: localToken,
+        chatId: localChatId,
+        text: formatOrderTelegramMessage(order, lang),
+        lang,
+      });
+    }
+
+    return {
+      ok: false,
+      error:
+        lang === 'uz'
+          ? 'Server API (/api/send-order) topilmadi yoki Environment Variables sozlanmagan.'
+          : 'Серверный API (/api/send-order) не найден или не настроены Environment Variables.',
+    };
   }
 
   return { ok: false, error: lastError };

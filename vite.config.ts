@@ -4,11 +4,7 @@ import os from 'os';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import {
-  formatOrderTelegramMessage,
-  isValidOrderRecord,
-  postTelegramBotMessage,
-} from './src/utils/orderMessage.ts';
+import { processOrderRequest } from './src/utils/orderMessage.ts';
 
 function getLanIp(): string {
   // Never bake CI or Netlify build container IPs into production client bundles.
@@ -141,7 +137,10 @@ function telegramDevMiddlewarePlugin(): Plugin {
 
       server.middlewares.use(async (req, res, next) => {
         const pathname = req.url?.split('?')[0];
-        if (pathname !== '/.netlify/functions/send-order') {
+        if (
+          pathname !== '/api/send-order' &&
+          pathname !== '/.netlify/functions/send-order'
+        ) {
           next();
           return;
         }
@@ -151,9 +150,9 @@ function telegramDevMiddlewarePlugin(): Plugin {
           return;
         }
 
-        let body: { order?: unknown; lang?: 'uz' | 'ru' };
+        let body: unknown;
         try {
-          body = (await readJsonBody(req)) as { order?: unknown; lang?: 'uz' | 'ru' };
+          body = await readJsonBody(req);
         } catch (err) {
           sendJson(res, 400, {
             ok: false,
@@ -162,34 +161,17 @@ function telegramDevMiddlewarePlugin(): Plugin {
           return;
         }
 
-        if (!isValidOrderRecord(body?.order)) {
-          sendJson(res, 400, { ok: false, error: 'Invalid order payload' });
-          return;
-        }
-
         const env = loadEnv(server.config.mode, process.cwd(), '');
-        const token = (env.TELEGRAM_BOT_TOKEN ?? env.VITE_TELEGRAM_BOT_TOKEN)?.trim();
-        const chatId = (env.TELEGRAM_CHAT_ID ?? env.VITE_TELEGRAM_CHAT_ID)?.trim();
-
-        if (!token || !chatId) {
-          sendJson(res, 500, {
-            ok: false,
-            error: 'Telegram bot token or chat ID is missing in local .env',
-          });
-          return;
-        }
-
-        const lang = body.lang === 'ru' ? 'ru' : 'uz';
-        const text = formatOrderTelegramMessage(body.order, lang);
-        const result = await postTelegramBotMessage({
-          token,
-          chatId,
-          text,
-          lang,
+        const out = await processOrderRequest({
+          body,
+          token: env.TELEGRAM_BOT_TOKEN ?? env.VITE_TELEGRAM_BOT_TOKEN,
+          chatId: env.TELEGRAM_CHAT_ID ?? env.VITE_TELEGRAM_CHAT_ID,
+          missingEnvMessage:
+            'Telegram bot token or chat ID is missing in local .env',
           requester: nodeIpv4Requester,
         });
 
-        sendJson(res, result.ok ? 200 : 502, result);
+        sendJson(res, out.status, out.body);
       });
     },
   };
